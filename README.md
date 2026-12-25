@@ -79,6 +79,8 @@ Then it takes a picture of each page and presses every button once.
 | HTML5 (WebAssembly) | 229 | 0 | 22 | Edge without a window, on a Windows laptop |
 | Android arm64 | 229 | 0 | 22 | the emulator on the Mac (Android 15) |
 | iOS arm64 | 229 | 0 | 22 | the simulator (iOS 27.2) on the Mac |
+| Android arm64, real phone | 229 | 0 | 22 | a Pixel 9 |
+| iOS arm64, real phone | 229 | 0 | 22 | an iPhone 13 |
 
 The 5 checksums are the same on every platform above.
 
@@ -86,8 +88,19 @@ The 5 checksums are the same on every platform above.
   Linux x64 (`842c5086687ffcf2`). Also with the address and undefined behaviour sanitizers.
 
 **Never tried:** the Android libraries for x86_64 and 32-bit ARM and the Intel half of the macOS library (built, but they
-ran nowhere), real phones and tablets, Firefox, Safari and Chrome, games compiled with YYC. The demo is ready for real
-phones: `tools/windows/rx_apk.ps1` for Android, `tools/mac/rx_ios_build.sh` for iOS.
+ran nowhere), tablets, Firefox, Safari and Chrome, games compiled with YYC.
+
+On the real phones the speed agrees with the table above (ms, GML / GMRegex):
+
+| | Pixel 9 | iPhone 13 |
+|---|---:|---:|
+| Count the numbers in a 60 KB text | 29.4 / **0.35** | 17.3 / **0.12** |
+| Replace every number in a 60 KB text | 33.5 / **0.69** | 20.1 / **0.23** |
+| Check 2,000 player names (2,000 calls) | 11.9 / 84.6 | 8.7 / 12.3 |
+| Find 1,000 e-mail addresses (`regex_match_all`) | 3.6 / 141.0 | 2.4 / 19.1 |
+| A runaway pattern stopped by the match limit | 11.7 | 11.9 |
+
+A call into the extension costs about 40 microseconds on the Pixel 9 (JNI) and about 6 on the iPhone 13.
 
 ## Install
 
