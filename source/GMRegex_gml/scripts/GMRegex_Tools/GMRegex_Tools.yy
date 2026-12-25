@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMRegex_Tools",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMRegex_Tools",
+  "parent":{"name":"GMRegex","path":"folders/GMRegex.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -1,0 +1,210 @@
+[gml_api]
+module GMRegex;
+
+// GMRegex: regular expressions for GameMaker, with PCRE2 (the engine of PHP, R and many others). Find, find all, capture
+// groups with names, replace with $1 and ${name}, split, and escaping. The same engine and the same results on Windows,
+// macOS, Linux, Android, iOS and HTML5 (compiled to WebAssembly).
+//
+// A compiled pattern is a number (a handle), reusable for any number of searches. Text positions count characters from 1,
+// as string_pos and string_copy do. Most games use the functions of the script GMRegex_Tools (regex_compile, regex_test,
+// regex_match, regex_match_all, regex_replace, regex_split), which take a handle or a pattern string and have optional
+// arguments. The functions here are the ones behind them, and the simple ones.
+//
+// Nothing crashes on a wrong pattern or a runaway search: functions return a clear value (a negative number, false, "" or
+// the text unchanged) and regex_last_error_code / regex_last_error say what happened.
+
+[global, bind = typed_gml]
+enum RegexError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,   // no such pattern (any more)
+    InvalidArgument = -2,
+    OutOfMemory = -3,
+    BadPattern = -4,      // the pattern is wrong: regex_last_error says why, regex_last_error_offset where
+    TooComplex = -5,      // the search hit a limit (regex_set_limits): a pattern that backtracks without end
+    BadReplacement = -6,  // the replacement text is wrong, for example ${name} of a group that doesn't exist
+    NotReady = -7,        // HTML5 only: the WebAssembly part is still loading (see regex_is_ready)
+    Failed = -8           // anything else; regex_last_error says what
+}
+
+// Flags of regex_compile. Add them: RegexFlag.Caseless + RegexFlag.Multiline. The same can be written inside a pattern:
+// (?i) (?m) (?s) (?x) ...
+[global, bind = typed_gml]
+enum RegexFlag : int32
+{
+    None = 0,
+    Caseless = 1,       // (?i) a matches A, also for letters beyond ASCII (é and É)
+    Multiline = 2,      // (?m) ^ and $ match at the start and end of every line, not only of the text
+    DotAll = 4,         // (?s) . matches line breaks too
+    Extended = 8,       // (?x) spaces in the pattern are ignored and # starts a comment
+    Unicode = 16,       // \w \d \s \b and [[:alpha:]] follow Unicode (letters of every language), not only ASCII
+    Ungreedy = 32,      // (?U) * + ? take as little as they can; *? +? ?? as much
+    Anchored = 64,      // matches only at the start position
+    Literal = 128,      // the pattern is plain text: no character has a special meaning
+    NoAutoCapture = 256 // (?n) plain ( ) don't capture; only named groups do
+}
+// Text is always UTF-8 (GameMaker's strings): a pattern character is a character, never a byte. Text with broken UTF-8 is
+// searched without failing; broken bytes match nothing but themselves.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "GMRegex 1.0.0"
+[global, bind = typed_gml]
+function regex_get_version() : string;
+
+// Of PCRE2: "10.50 2026-12-15"
+[global, bind = typed_gml]
+function regex_library_version() : string;
+
+// Always true, except on HTML5 for a moment when the game starts, in browsers that load the WebAssembly part late
+[global, bind = typed_gml]
+function regex_is_ready() : bool;
+
+// RegexError of the last call (Ok when it worked)
+[global, bind = typed_gml]
+function regex_last_error_code() : int32;
+
+// Message of the last call that failed ("" after a call that worked), for example "missing closing parenthesis"
+[global, bind = typed_gml]
+function regex_last_error() : string;
+
+// After BadPattern: the character position in the pattern (from 1) where the problem was found; 0 otherwise
+[global, bind = typed_gml]
+function regex_last_error_offset() : int32;
+
+// Limits of every search from now on, against patterns that backtrack without end ((a+)+b on "aaaaaaaaaaaaaaaaaaaaaaaac").
+// match_limit: steps of the matcher (default 1,000,000, about 5 to 50 ms); depth_limit: nested backtracking (default 10,000);
+// heap_limit_kb: memory for backtracking in KiB (default 16,384). A search that reaches one stops with TooComplex. 0 keeps a
+// limit as it is.
+[global, bind = typed_gml]
+function regex_set_limits(match_limit : real, depth_limit : real, heap_limit_kb : real) : int32;
+
+[global, bind = typed_gml]
+function regex_get_match_limit() : real;
+
+[global, bind = typed_gml]
+function regex_get_depth_limit() : real;
+
+[global, bind = typed_gml]
+function regex_get_heap_limit() : real;
+
+// Number of compiled patterns that exist
+[global, bind = typed_gml]
+function regex_count() : int32;
+
+// Frees all patterns and results. Also runs by itself when the game ends
+[global, finish_fn, bind = typed_gml]
+function regex_free_all() : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Patterns
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Compiles a pattern: a handle (1 or more), or a negative RegexError (BadPattern: see regex_last_error). regex_compile in
+// GMRegex_Tools has flags as an optional argument
+[global, bind = typed_gml]
+function __regex_compile(pattern : string, flags : real) : real;
+
+// Frees a pattern. Ok or InvalidHandle
+[global, bind = typed_gml]
+function regex_free(re : real) : int32;
+
+[global, bind = typed_gml]
+function regex_exists(re : real) : bool;
+
+// The pattern's text, as compiled
+[global, bind = typed_gml]
+function regex_get_pattern(re : real) : string;
+
+// Its RegexFlag sum
+[global, bind = typed_gml]
+function regex_get_flags(re : real) : int32;
+
+// Number of capture groups, without group 0 (the whole match). -1 for a wrong handle
+[global, bind = typed_gml]
+function regex_group_count(re : real) : int32;
+
+// Name of a group ("" when it has none): (?<year>\d+) is named "year"
+[global, bind = typed_gml]
+function regex_group_name(re : real, group : real) : string;
+
+// Number of the group with that name, or -1
+[global, bind = typed_gml]
+function regex_group_index(re : real, name : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Searching (the GMRegex_Tools functions are easier: regex_test, regex_test_full, regex_match, regex_match_all)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Is there a match from character `start` (from 1) on? false also after an error (see regex_last_error_code)
+[global, bind = typed_gml]
+function __regex_test(re : real, text : string, start : real) : bool;
+
+// Does the whole text match?
+[global, bind = typed_gml]
+function __regex_test_full(re : real, text : string) : bool;
+
+// Searches from character `start` (from 1) for at most `max` matches (0: all) and keeps them as the results: the number found,
+// or a negative RegexError
+[global, bind = typed_gml]
+function __regex_exec(re : real, text : string, start : real, max : real) : int32;
+
+// The results of the last search, split or match of this kind
+[global, bind = typed_gml]
+function regex_result_count() : int32;
+
+// Groups per result, counting group 0
+[global, bind = typed_gml]
+function regex_result_groups() : int32;
+
+// Character position (from 1) where a group of a result starts; 0 when the group took no part in that match
+[global, bind = typed_gml]
+function regex_result_start(index : real, group : real) : real;
+
+// Its length in characters
+[global, bind = typed_gml]
+function regex_result_length(index : real, group : real) : real;
+
+// Its text ("" when it took no part)
+[global, bind = typed_gml]
+function regex_result_text(index : real, group : real) : string;
+
+// The text of the group with that name ("" when there is none or it took no part)
+[global, bind = typed_gml]
+function regex_result_named(index : real, name : string) : string;
+
+// The text before result `index` (from 0): from the end of the result before it (or the start of the text) to its start.
+// With index = regex_result_count(), the text after the last result. Joining before(0), result 0, before(1), result 1, ...
+// before(count) gives the whole text back
+[global, bind = typed_gml]
+function regex_result_before(index : real) : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Replacing, splitting, escaping
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Replaces at most `max` matches (0: all). In the replacement: $0 or $& the whole match, $1 or ${1} a group, ${name} a named
+// group, $$ a dollar sign; a group that took no part gives "". The text unchanged when nothing matched; "" after an error
+// (see regex_last_error_code). An error in the replacement shows only when something matches
+[global, bind = typed_gml]
+function __regex_replace(re : real, text : string, replacement : string, max : real) : string;
+
+// How many matches the last replace replaced
+[global, bind = typed_gml]
+function regex_replace_count() : int32;
+
+// Cuts the text at each match into at most `max` pieces (0: no limit; the last piece keeps the rest) and keeps them as the
+// results (group 0 of each). The number of pieces, or a negative RegexError
+[global, bind = typed_gml]
+function __regex_split(re : real, text : string, max : real) : int32;
+
+// The text with a backslash before every character that has a meaning in patterns: for searching a player's input as it is
+[global, bind = typed_gml]
+function regex_escape(text : string) : string;
+
+// How GameMaker counts characters on this platform: 1 (native platforms), or 2 when a character beyond U+FFFF (an emoji)
+// counts as two, as in browsers. GMRegex_Tools sets it when the game starts
+[global, bind = typed_gml]
+function __regex_set_units(units : real) : unit;

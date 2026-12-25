@@ -1,0 +1,15 @@
+The library in GMRegex. It is compiled into the extension; nothing extra ships with a game.
+
+PCRE2 10.50 (2026-12-15)   Philip Hazel and the PCRE2 project   https://github.com/PCRE2Project/pcre2
+  Licence: BSD-3-Clause with the PCRE2 exception for binary distribution (pcre2/LICENCE.md)
+  Download: https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.50/pcre2-10.50.tar.gz
+  sha256 6b82c13aec938cc8187e31d067277160ebd2262524c3ecd2dbf392511d623e4d
+  Kept: the 8-bit library's sources from src/ (without the JIT, pcre2_dftables, pcre2_fuzzsupport, pcre2grep, pcre2test,
+  pcre2posix and the demo), pcre2.h.generic as pcre2.h, config.h.generic as config.h, pcre2_chartables.c.dist as
+  pcre2_chartables.c, and LICENCE.md.
+
+Changes made here (search for "GMRegex patch"; redo them after an update, then run tests/run.sh on two platforms):
+  - config.h includes gmregex_config.h at the top: 8-bit code units, Unicode support, a static library, the usual C headers.
+  - gmregex_config.h includes gmregex_names.h, which renames every global symbol of PCRE2 (pcre2_compile_8 becomes
+    gmrx_pcre2_compile_8, _pcre2_ucd_records becomes _gmrx_pcre2_ucd_records): two copies in one iOS game must not clash.
+    After an update, make the list again from the symbols of a build (nm -g --defined-only of the objects; see HANDOFF.md).

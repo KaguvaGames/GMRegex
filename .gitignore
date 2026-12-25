@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMRegex_gml/extensions/GMRegex/*.pdb
+source/GMRegex_gml/extensions/GMRegex/*.lib
+source/GMRegex_gml/extensions/GMRegex/*.exp
+.DS_Store
+_work/

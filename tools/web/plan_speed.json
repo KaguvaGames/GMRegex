@@ -1,0 +1,10 @@
+{
+ "timeout": 300000,
+ "steps": [
+  { "until": "Entering main loop", "timeout": 120000 },
+  { "eval": "(() => { const g = document.createElement('canvas').getContext('webgl'); return 'card: ' + g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); })()" },
+  { "until": "shot speed ", "timeout": 200000 },
+  { "wait": 300 },
+  { "shot": "speed" }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "timeout": 1800000,
+ "steps": [
+  {
+   "until": "Entering main loop",
+   "timeout": 120000
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "until": "shot tests ",
+   "timeout": 900000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "tests"
+  },
+  {
+   "until": "shot playground ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "playground"
+  },
+  {
+   "until": "shot speed ",
+   "timeout": 400000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "speed"
+  },
+  {
+   "until": "shot menu ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "menu"
+  },
+  {
+   "until": "RESULT=",
+   "timeout": 300000
+  }
+ ]
+}
