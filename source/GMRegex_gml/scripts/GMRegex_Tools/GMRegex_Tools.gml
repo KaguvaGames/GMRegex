@@ -229,7 +229,8 @@ function regex_test_many(_re, _strings, _full = false)
         return _out;
     }
     // a string held the separator (character 31): one call each
-    for (var _i = 0; _i < _n; _i++) _out[_i] = _full ? __regex_test_full(_h, string(_strings[_i])) : __regex_test(_h, string(_strings[_i]), 1);
+    // bool(): in a browser the extension answers 1 and 0
+    for (var _i = 0; _i < _n; _i++) _out[_i] = bool(_full ? __regex_test_full(_h, string(_strings[_i])) : __regex_test(_h, string(_strings[_i]), 1));
     return _out;
 }
 
