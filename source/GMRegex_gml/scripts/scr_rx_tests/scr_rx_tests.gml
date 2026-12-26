@@ -395,7 +395,9 @@ function rx_bulk()
     }
     rx_ok(_finds, "find all gives the texts of match all");
     // broken UTF-8 (a byte 255; a browser makes it U+FFFD)
-    var _b = buffer_create(4, buffer_fixed, 1);
+    // 16 bytes of zeros: the HTML5 runner reads a byte 255 as the start of a long character and would read past a 4-byte buffer
+    var _b = buffer_create(16, buffer_fixed, 1);
+    buffer_fill(_b, 0, buffer_u8, 0, 16);
     buffer_write(_b, buffer_u8, 97); buffer_write(_b, buffer_u8, 255); buffer_write(_b, buffer_u8, 98); buffer_write(_b, buffer_u8, 0);
     var _broken = buffer_peek(_b, 0, buffer_string);
     buffer_delete(_b);
