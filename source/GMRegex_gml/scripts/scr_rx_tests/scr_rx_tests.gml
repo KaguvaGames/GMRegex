@@ -400,7 +400,11 @@ function rx_bulk()
     var _broken = buffer_peek(_b, 0, buffer_string);
     buffer_delete(_b);
     rx_same(rx_structs(regex_match_all("[ab]", _broken)), rx_structs(__regex_match_all_each("[ab]", _broken)), "broken UTF-8, match all");
-    rx_same(regex_find_all("[ab]", _broken), ["a", "b"], "broken UTF-8, find all");
+    var _each = __regex_match_all_each("[ab]", _broken), _texts = [];
+    for (var _i = 0; _i < array_length(_each); _i++) array_push(_texts, _each[_i].text);
+    rx_same(regex_find_all("[ab]", _broken), _texts, "broken UTF-8, find all");
+    // Android passes strings through Java, which cuts a text at its first broken byte: there only "a" arrives
+    rx_log($"  broken UTF-8: {array_length(_texts)} of 2 letters reached the extension");
 
     rx_same(regex_find_all("\\d+", "a1 b22 c"), ["1", "22"], "find all");
     rx_same(regex_find_all("(\\w)(\\d)?", "a1b", 0, 2), ["1", ""], "find all of a group");
