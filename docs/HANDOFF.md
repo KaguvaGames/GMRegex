@@ -29,6 +29,15 @@ E = `source/GMRegex_gml/extensions/GMRegex`, S = `E/source`.
   does: `GMRegex_Tools` calls `__regex_set_units(string_length("😀"))` once and the extension counts the same way.
 - **Empty matches** are stepped over as `pcre2demo` does: at the same place again with `NOTEMPTY_ATSTART | ANCHORED`, else one
   character on. `pcre2_substitute` with `SUBSTITUTE_MATCHED` must get the same start and the same options as that match.
+- **Lists in one call** (1.1). A call into an extension costs about 40 us on Android (JNI), 6 on an iPhone, more in a
+  browser. `__regex_results_list(group)` gives the texts of every result (group -1: the pieces between; -2: names, texts,
+  starts and lengths) as one string: a separator from 1 to 31 that the text doesn't hold, then each item after one, for
+  `string_split`. `__regex_test_many` takes the strings joined with character 31 and answers "1,0,...". GMRegex_Tools
+  falls back to one call per value only when a text holds all 31 separators (the self-test covers it). JSON with
+  `json_parse` was tried first and dropped: `json_parse` was slower than filling the structs in GML (12.7 ms against
+  6.8 on the PC for 1,000 matches).
+- **Android and broken UTF-8:** a string goes through Java on its way into an extension, which cuts it at the first broken
+  byte. The self-test logs how many letters of its broken text arrived (1 of 2 on Android, 2 of 2 elsewhere).
 - **Limits** come from a `pcre2_match_context` (match, depth, heap). Reaching one gives `TooComplex`.
 - **Errors** never throw into GameMaker: `std::bad_alloc` is caught at every function, PCRE2's codes become `RegexError`s with
   PCRE2's message, and a compile error adds the character of the pattern where it was found.
