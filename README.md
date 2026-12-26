@@ -43,6 +43,20 @@ var ok = regex_test_many("[A-Za-z]\\w{2,15}", names, true); // [true, false, ...
 [The API](docs/API.md) explains every function, the flags, the errors and the syntax. [Notes for developers](docs/HANDOFF.md)
 say how it is built and tested.
 
+## When to use it
+
+**A good choice for:**
+
+- Finding, checking and replacing text by a pattern: chat commands, player names, dates or log lines.
+- Long texts: counting the numbers in 60 KB took 0.46 ms against 30 ms in GML on a Pixel 9.
+- The same results on every platform, and a limit that stops a pattern that would run too long.
+
+**Better with something else:**
+
+- Fixed words or one separator: string_pos, string_replace_all and string_split are built in and need no pattern.
+- Simple splitting in web games: string_split was about twice as fast as this in our e-mail search in the browser.
+- Thousands of tiny checks one by one on Android: every call has a price, so use one call for the whole list or plain GML.
+
 ## Speed against plain GML
 
 Middle value of 3 rounds in milliseconds, from the demo's self-test (the page "Speed" runs more on your device;
