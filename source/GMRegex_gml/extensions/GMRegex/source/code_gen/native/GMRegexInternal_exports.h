@@ -38,4 +38,6 @@ GMEXPORT double __EXT_NATIVE__regex_replace_count();
 GMEXPORT double __EXT_NATIVE____regex_split(double re, char* text, double max);
 GMEXPORT char* __EXT_NATIVE__regex_escape(char* text);
 GMEXPORT double __EXT_NATIVE____regex_set_units(double units);
+GMEXPORT char* __EXT_NATIVE____regex_results_list(double group);
+GMEXPORT char* __EXT_NATIVE____regex_test_many(double re, char* list, double full);
 

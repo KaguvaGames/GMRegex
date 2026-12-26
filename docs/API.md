@@ -4,7 +4,7 @@ Every function starts with `regex_`. Most games need only the functions of the s
 They take a compiled handle **or a pattern string**, and have optional arguments. A pattern given as a string is compiled
 once and kept (up to 64 different strings; when there are more, they are all freed and compiled again as needed).
 
-Positions count **characters from 1**, as `string_pos` and `string_copy` do, also for é, 日本 and emoji. Text is UTF-8.
+Positions count **characters from 1**, as `string_length` and `string_char_at` do, also for é, 日本 and emoji. Text is UTF-8.
 
 Nothing crashes: a wrong pattern, a wrong handle or a runaway search gives a clear value (a negative `RegexError`, `false`,
 `undefined`, `[]` or the text unchanged), and `regex_last_error_code()` / `regex_last_error()` say what happened.
@@ -20,6 +20,8 @@ In GML strings a backslash must be doubled: the pattern `\d+` is written `"\\d+"
 | `regex_test_full(re, text)` | `true` when the pattern matches the **whole** text: `regex_test_full("\\d+", "123")` |
 | `regex_match(re, text, [start])` | the first match as a struct (below), or `undefined` |
 | `regex_match_all(re, text, [max])` | an array of match structs, at most `max` (0, the default: all). `[]` when none or after an error |
+| `regex_find_all(re, text, [max], [group])` | an array of the **texts** of the matches (or of one group of each: "" where it took no part). The fastest way to collect matches. `[]` when none or after an error |
+| `regex_test_many(re, strings, [full])` | an array of `true`/`false`, one for each string of the array `strings`: does the pattern match it (anywhere, or the whole string with `full` = `true`)? `[]` after an error |
 | `regex_count_matches(re, text)` | how many matches; a negative `RegexError` after an error |
 | `regex_replace(re, text, replacement, [max])` | the text with matches replaced (below). Unchanged when nothing matched or after an error |
 | `regex_replace_with(re, text, func, [max])` | each match replaced by what `func(match)` returns (a string) |
@@ -72,6 +74,28 @@ regex_split(",", "a,b,c", 2);        // ["a", "b,c"]
 
 Like JavaScript's `split`: an empty match never makes an empty piece at the ends or right after a cut. Groups in the pattern
 are not added to the pieces.
+
+### Lists come back in one call
+
+Each call into an extension has a fixed price: about 40 microseconds on Android (JNI), 6 on an iPhone, and more in a
+browser. So a function that reads 1,000 results one call at a time pays it thousands of times. Since 1.1, every function
+that gives a list asks the extension once:
+
+- `regex_match_all`, `regex_match`, `regex_find_all` and `regex_split` get one string: a separator that doesn't occur in
+  the text (a character from 1 to 31), then the texts and positions, which `string_split` cuts. GML then fills the
+  structs. (If a text holds all 31 of those characters, they read one call per value as before. Same results.)
+- `regex_test_many` sends all the strings in one string (joined with character 31) and gets the answers in one string.
+- `regex_replace_with` reads the matches and the pieces between them in two calls, before your function runs.
+
+```gml
+var mails = regex_find_all("[\\w.+-]+@[\\w-]+\\.[\\w.]+", text);     // ["ana@kaguva.games", ...]
+var keys  = regex_find_all("(\\w+)=", "a=1 b=2", 0, 1);               // ["a", "b"]
+var ok    = regex_test_many("[A-Za-z]\\w{2,15}", names, true);        // [true, false, ...]
+```
+
+Why this way: the results are what GML code would build anyway (arrays of strings, structs), and the cutting happens inside
+the runner's own `string_split`. JSON and `json_parse` were tried first: `json_parse` took longer than filling the same
+structs in GML. A buffer would also be one call, but reading it back is a GML loop of `buffer_read` too.
 
 ## Flags
 
@@ -160,6 +184,8 @@ creates no structs: useful for searching large texts every step.
 | `regex_result_start(i, group)`, `regex_result_length(i, group)`, `regex_result_text(i, group)` | of result `i` (from 0); a start of 0: the group took no part |
 | `regex_result_named(i, name)` | the text of a named group of result `i` |
 | `regex_result_before(i)` | the text before result `i`, from the end of the result before it (or the start of the text); with `i = regex_result_count()`, the text after the last one |
+| `__regex_results_list(group)` | the text of one group of every result in one string: a separator (a character from 1 to 31 not in the text), then each text after a separator. Group -1: the pieces between the results; group -2: the group names, then text, start and length of every group of every result. "" when every such character is in the text |
+| `__regex_test_many(re, list, full)` | tests each item of `list` (its first character is the separator between the items): "1" or "0" for each, joined with commas |
 
 ```gml
 // every number in a long text, without making structs

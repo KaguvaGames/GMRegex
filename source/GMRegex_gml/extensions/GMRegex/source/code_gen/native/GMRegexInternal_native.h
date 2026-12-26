@@ -93,3 +93,5 @@ std::int32_t regex_replace_count();
 std::int32_t __regex_split(double re, std::string_view text, double max);
 std::string regex_escape(std::string_view text);
 void __regex_set_units(double units);
+std::string __regex_results_list(double group);
+std::string __regex_test_many(double re, std::string_view list, double full);

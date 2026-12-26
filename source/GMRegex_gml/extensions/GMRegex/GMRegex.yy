@@ -14,7 +14,7 @@
   "copyToTargets": -1,
   "description": "Regular expressions with PCRE2: match, find all, named groups, replace, split. The same results on every platform",
   "exportToGame": true,
-  "extensionVersion": "1.0.0",
+  "extensionVersion": "1.1.0",
   "files": [
     {
       "$GMExtensionFile": "v1",
@@ -610,6 +610,42 @@
           "resourceType": "GMExtensionFunction",
           "resourceVersion": "2.0",
           "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "__regex_results_list",
+          "argCount": 1,
+          "args": [
+            2
+          ],
+          "documentation": "@param {Real} group\n@returns {String}",
+          "externalName": "__EXT_NATIVE____regex_results_list",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "__regex_results_list",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 1
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "__regex_test_many",
+          "argCount": 3,
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "documentation": "@param {Real} re\n@param {String} list\n@param {Real} full\n@returns {String}",
+          "externalName": "__EXT_NATIVE____regex_test_many",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "__regex_test_many",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 1
         }
       ],
       "init": "",

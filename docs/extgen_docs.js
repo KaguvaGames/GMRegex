@@ -248,6 +248,22 @@
  */
 
 /**
+ * @function_partial __regex_results_list
+ * @param {Real} group
+ * @returns {String}
+ * @function_end
+ */
+
+/**
+ * @function_partial __regex_test_many
+ * @param {Real} re
+ * @param {String} list
+ * @param {Real} full
+ * @returns {String}
+ * @function_end
+ */
+
+/**
  * @enum_partial RegexError
  * @member Ok
  * @member InvalidHandle

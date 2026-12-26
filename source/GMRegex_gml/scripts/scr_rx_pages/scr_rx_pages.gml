@@ -266,11 +266,13 @@ function DemoSpeedPage(_rounds) constructor
     names = [];
     for (var _i = 0; _i < 2000; _i++) array_push(names, _i mod 5 == 0 ? $"bad name {_i}" : $"Player_{_i}");
     rows = [
-        { name: "Count the numbers in a 60 KB text", gml: "GML, string_foreach", ext: "regex_count_matches(\"\\d+\")", a: [], b: [] },
-        { name: "Check 2,000 player names (letter, then 2-15 letters, digits or _)", gml: "GML, char by char", ext: "regex_test_full", a: [], b: [] },
-        { name: "Find the e-mail addresses in a 60 KB text", gml: "GML, string_split, then look for @", ext: "regex_match_all", a: [], b: [] },
-        { name: "Replace every number in a 60 KB text", gml: "GML, string_foreach into a buffer", ext: "regex_replace", a: [], b: [] },
-        { name: "A runaway pattern on 30 characters", gml: "(no GML way)", ext: "stopped by the match limit", a: [], b: [] }];
+        { name: "Count the numbers in a 60 KB text", gml: "GML, string_foreach", ext: "regex_count_matches(\"\\d+\")", a: [], b: [], more: [] },
+        { name: "Check 2,000 player names (letter, then 2-15 letters, digits or _)", gml: "GML, char by char", ext: "regex_test_many, one call", a: [], b: [],
+          more: [{ name: "1.0: regex_test_full per name", list: [] }] },
+        { name: "Find the 1,000 e-mail addresses in a 60 KB text", gml: "GML, string_split, then look for @", ext: "regex_find_all, one call", a: [], b: [],
+          more: [{ name: "regex_match_all, structs", list: [] }, { name: "1.0: a call per value", list: [] }] },
+        { name: "Replace every number in a 60 KB text", gml: "GML, string_foreach into a buffer", ext: "regex_replace", a: [], b: [], more: [] },
+        { name: "A runaway pattern on 30 characters", gml: "(no GML way)", ext: "stopped by the match limit", a: [], b: [], more: [] }];
 
     // The GML side reads the text once from start to end (string_foreach, string_split): string_char_at(_t, _i) in a loop
     // starts from the beginning of the text at every call in a browser, and took 50 s there for 60 KB.
@@ -320,7 +322,7 @@ function DemoSpeedPage(_rounds) constructor
     };
     static measure = function(_row)
     {
-        var _t0 = get_timer(), _r1 = 0, _r2 = 0;
+        var _t0 = get_timer(), _r1 = 0, _r2 = 0, _t2 = -1, _t3 = -1, _t4 = -1;
         switch (_row)
         {
             case 0: _r1 = gml_count_numbers(text); _t0 = [_t0, get_timer()]; _r2 = regex_count_matches("\\d+", text); break;
@@ -328,14 +330,33 @@ function DemoSpeedPage(_rounds) constructor
                 for (var _i = 0; _i < 2000; _i++) _r1 += gml_name_ok(names[_i]);
                 _t0 = [_t0, get_timer()];
                 var _re = regex_compile("[A-Za-z][A-Za-z0-9_]{2,15}");
-                for (var _i = 0; _i < 2000; _i++) _r2 += regex_test_full(_re, names[_i]);
+                var _ok = regex_test_many(_re, names, true);
+                for (var _i = 0; _i < array_length(_ok); _i++) _r2 += _ok[_i] ? 1 : 0;
+                _t2 = get_timer();
+                var _r3 = 0;
+                for (var _i = 0; _i < 2000; _i++) _r3 += regex_test_full(_re, names[_i]);
+                _t3 = get_timer();
                 regex_free(_re);
+                if (_r3 != _r1) rx_log($"  speed: names one call each gave {_r3}");
                 break;
-            case 2: _r1 = array_length(gml_emails(text)); _t0 = [_t0, get_timer()]; _r2 = array_length(regex_match_all("[\\w.+-]+@[\\w-]+\\.[\\w.]+", text)); break;
+            case 2:
+                _r1 = array_length(gml_emails(text));
+                _t0 = [_t0, get_timer()];
+                var _mail = "[\\w.+-]+@[\\w-]+\\.[\\w.]+";
+                _r2 = array_length(regex_find_all(_mail, text));
+                _t2 = get_timer();
+                var _r3 = array_length(regex_match_all(_mail, text));
+                _t3 = get_timer();
+                var _r4 = array_length(__regex_match_all_each(_mail, text));
+                _t4 = get_timer();
+                if (_r3 != _r1 || _r4 != _r1) rx_log($"  speed: e-mails as structs gave {_r3} and {_r4}");
+                break;
             case 3: _r1 = string_length(gml_replace_numbers(text)); _t0 = [_t0, get_timer()]; _r2 = string_length(regex_replace("\\d+", text, "#")); break;
             case 4: _t0 = [_t0, get_timer()]; regex_test("^(a+)+$", string_repeat("a", 30) + "!"); _r1 = 1; _r2 = 1; break;
         }
-        var _t1 = get_timer();
+        var _t1 = _t2 >= 0 ? _t2 : get_timer();
+        if (_t3 >= 0) array_push(rows[_row].more[0].list, (_t3 - _t2) / 1000);
+        if (_t4 >= 0) array_push(rows[_row].more[1].list, (_t4 - _t3) / 1000);
         if (_r1 != _r2) rx_log($"  speed: row {_row} gave {_r1} in GML and {_r2} with GMRegex");
         array_push(rows[_row].a, (_t0[1] - _t0[0]) / 1000);
         array_push(rows[_row].b, (_t1 - _t0[1]) / 1000);
@@ -357,7 +378,13 @@ function DemoSpeedPage(_rounds) constructor
         if (round_now >= rounds)
         {
             done = true;
-            for (var _i = 0; _i < array_length(rows); _i++) array_push(log, $"speed: {rows[_i].name}: {rows[_i].gml} {string_format(middle(rows[_i].a), 1, 2)} ms, {rows[_i].ext} {string_format(middle(rows[_i].b), 1, 2)} ms");
+            for (var _i = 0; _i < array_length(rows); _i++)
+            {
+                var _line = $"speed: {rows[_i].name}: {rows[_i].gml} {string_format(middle(rows[_i].a), 1, 2)} ms, {rows[_i].ext} {string_format(middle(rows[_i].b), 1, 2)} ms";
+                var _more = rows[_i].more;
+                for (var _j = 0; _j < array_length(_more); _j++) _line += $", {_more[_j].name} {string_format(middle(_more[_j].list), 1, 2)} ms";
+                array_push(log, _line);
+            }
         }
     };
     static scene = function() {};
@@ -374,9 +401,21 @@ function DemoSpeedPage(_rounds) constructor
             demo_text(560, _y + 36, string_pos("(", _r.gml) == 1 ? "" : string_format(_a, 1, 2), DEMO_HOT, 22, fa_right);
             demo_text(620, _y + 36, _r.ext, DEMO_SOFT, 20);
             demo_text(1220, _y + 36, string_format(_b, 1, 2), DEMO_GOOD, 22, fa_right);
+            var _more = _r.more, _line = "";
+            for (var _j = 0; _j < array_length(_more); _j++) _line += (_j > 0 ? "    " : "") + $"{_more[_j].name}: {string_format(middle(_more[_j].list), 1, 2)}";
+            if (_line != "") demo_text(1220, _y + 64, _line, DEMO_SOFT, 17, fa_right);
         }
         demo_text(DEMO_W / 2, 668, done ? $"{rounds} rounds done" : $"Round {round_now + 1} of {rounds}...", DEMO_SOFT, 22, fa_center);
-        if (done && demo_button(1040, 610, 196, 40, "Again", false, 20)) { done = false; round_now = 0; index = 0; for (var _i = 0; _i < array_length(rows); _i++) { rows[_i].a = []; rows[_i].b = []; } }
+        if (done && demo_button(1040, 610, 196, 40, "Again", false, 20))
+        {
+            done = false; round_now = 0; index = 0;
+            for (var _i = 0; _i < array_length(rows); _i++)
+            {
+                rows[_i].a = []; rows[_i].b = [];
+                var _more = rows[_i].more;
+                for (var _j = 0; _j < array_length(_more); _j++) _more[_j].list = [];
+            }
+        }
     };
     static clean = function() {};
 }

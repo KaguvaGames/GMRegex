@@ -1,7 +1,7 @@
 // The self-test: every function, wrong input, runaway patterns, random patterns on random text, and checksums of results that
 // must be the same on every platform. rx_tests_step does one part in each frame.
 
-#macro RX_CHECKS 229 // all checks of the self-test: a run that leaves something out is no pass
+#macro RX_CHECKS 258 // all checks of the self-test: a run that leaves something out is no pass
 
 function rx_tests_start()
 {
@@ -10,7 +10,7 @@ function rx_tests_start()
         parts: [
             ["Basics", rx_basics], ["Compiling", rx_compiling], ["Bad patterns", rx_bad_patterns], ["Searching", rx_searching],
             ["Flags", rx_flags], ["Groups", rx_groups], ["Positions", rx_positions], ["Replacing", rx_replacing],
-            ["Splitting", rx_splitting], ["Escaping", rx_escaping], ["Limits", rx_limits], ["Wrong input", rx_wrong],
+            ["Splitting", rx_splitting], ["All in one call", rx_bulk], ["Escaping", rx_escaping], ["Limits", rx_limits], ["Wrong input", rx_wrong],
             ["Recipes", rx_recipes], ["Random patterns", rx_random], ["Checksums", rx_checksums], ["Nothing left over", rx_left]]
     };
 }
@@ -79,7 +79,7 @@ function rx_sum(_name, _text) { array_push(global.rx_state.sums, [_name, md5_str
 
 function rx_basics()
 {
-    rx_same(regex_get_version(), "GMRegex 1.0.0", "version");
+    rx_same(regex_get_version(), "GMRegex 1.1.0", "version");
     rx_same(string_copy(regex_library_version(), 1, 5), "10.50", "PCRE2's version");
     rx_ok(regex_is_ready(), "ready");
     rx_same(regex_get_match_limit(), 1000000, "default match limit");
@@ -354,6 +354,82 @@ function rx_splitting()
     rx_same(regex_split("\\R", "l1\r\nl2\nl3"), ["l1", "l2", "l3"], "lines");
     rx_same(regex_result_count(), 3, "pieces as results");
     rx_same(regex_result_start(2, 0), 8, "position of a piece");
+}
+
+/// A match struct as one line (named groups in name order), to compare the two ways of reading results
+function rx_struct(_m)
+{
+    var _out = $"{_m.text}@{_m.start}+{_m.length}";
+    for (var _g = 0; _g < array_length(_m.groups); _g++) _out += $"|{_m.groups[_g]}@{_m.starts[_g]}+{_m.lengths[_g]}";
+    var _names = variable_struct_get_names(_m.named);
+    array_sort(_names, true);
+    for (var _i = 0; _i < array_length(_names); _i++) _out += $"|{_names[_i]}={_m.named[$ _names[_i]]}";
+    return _out;
+}
+function rx_structs(_all)
+{
+    var _out = $"{array_length(_all)}:";
+    for (var _i = 0; _i < array_length(_all); _i++) _out += rx_struct(_all[_i]) + "\n";
+    return _out;
+}
+
+/// Lists in one call (GMRegex 1.1): regex_match_all, regex_find_all, regex_split and regex_test_many get one string that
+/// string_split cuts. Each must give what one call per value gives, also when the text holds every possible separator
+function rx_bulk()
+{
+    var _ctl = "";
+    for (var _c = 1; _c < 32; _c++) _ctl += chr(_c); // every character that can be a separator
+    var _cases = [
+        ["(?<w>\\w+)|(\\d)", "Uses GMRegex, 2026"], ["(a)|(b)", "abab"], ["(?J)(?<x>a)|(?<x>b)", "ab"],
+        ["(.)(\\d)?", "q\"\\\t1é😀\n"], ["\\S+", "añb 😀x 日本"], ["x*", "axxb"], ["(?<k>\\w+)=(?<v>\\w*)", "a=1 b= c=3"],
+        ["\\w+|[\\x01-\\x1f]", "ab" + _ctl + "cd"]];
+    var _finds = true;
+    for (var _i = 0; _i < array_length(_cases); _i++)
+    {
+        var _p = _cases[_i][0], _t = _cases[_i][1];
+        var _each = __regex_match_all_each(_p, _t);
+        rx_same(rx_structs(regex_match_all(_p, _t)), rx_structs(_each), $"match all in one call: /{_p}/");
+        var _texts = array_create(array_length(_each));
+        for (var _j = 0; _j < array_length(_each); _j++) _texts[_j] = _each[_j].text;
+        if (!array_equals(regex_find_all(_p, _t), _texts)) { _finds = false; rx_log($"  find all differs: /{_p}/"); }
+    }
+    rx_ok(_finds, "find all gives the texts of match all");
+    // broken UTF-8 (a byte 255; a browser makes it U+FFFD)
+    var _b = buffer_create(4, buffer_fixed, 1);
+    buffer_write(_b, buffer_u8, 97); buffer_write(_b, buffer_u8, 255); buffer_write(_b, buffer_u8, 98); buffer_write(_b, buffer_u8, 0);
+    var _broken = buffer_peek(_b, 0, buffer_string);
+    buffer_delete(_b);
+    rx_same(rx_structs(regex_match_all("[ab]", _broken)), rx_structs(__regex_match_all_each("[ab]", _broken)), "broken UTF-8, match all");
+    rx_same(regex_find_all("[ab]", _broken), ["a", "b"], "broken UTF-8, find all");
+
+    rx_same(regex_find_all("\\d+", "a1 b22 c"), ["1", "22"], "find all");
+    rx_same(regex_find_all("(\\w)(\\d)?", "a1b", 0, 2), ["1", ""], "find all of a group");
+    rx_same(regex_find_all("\\d", "1234", 2), ["1", "2"], "find at most two");
+    rx_same(regex_find_all("\\d", "abc"), [], "find nothing");
+    rx_error(regex_find_all("(a)", "a", 0, 2), RegexError.InvalidArgument, "find all of a group that isn't there");
+    var _want = ["ab"];
+    for (var _c = 1; _c < 32; _c++) array_push(_want, chr(_c));
+    array_push(_want, "cd");
+    rx_same(regex_find_all("\\w+|[\\x01-\\x1f]", "ab" + _ctl + "cd"), _want, "find all in a text with every separator character");
+    rx_same(regex_split(",", "a," + _ctl + ",b"), ["a", _ctl, "b"], "split a text with every separator character");
+    rx_same(regex_split("\\s", "😀 é\tx"), ["😀", "é", "x"], "split beyond ASCII");
+    rx_same(regex_replace_with("\\d", "a1" + _ctl + "2😀", function(_m) { return $"<{_m.start}>"; }), "a<2>" + _ctl + "<34>😀", "replace with a function, every separator character");
+
+    var _names = ["Player_1", "1bad", "ab", "Ana", "x😀yz", ""];
+    rx_same(regex_test_many("[A-Za-z][A-Za-z0-9_]{2,15}", _names, true), [true, false, false, true, false, false], "test many, whole strings");
+    rx_same(regex_test_many("\\d", _names), [true, true, false, false, false, false], "test many, anywhere");
+    rx_same(regex_test_many("a", []), [], "test an empty list");
+    rx_same(regex_test_many("a", ["a" + chr(31) + "b", "b", "a"]), [true, false, true], "a string that holds the separator");
+    rx_same(regex_test_many("^\\d+$", [12, "x"]), [true, false], "a number in the list");
+    rx_error(regex_test_many(99999, ["a"]), RegexError.InvalidHandle, "test many with no handle");
+    rx_same(regex_test_many("^(a+)+$", ["aa", string_repeat("a", 30) + "!", "a"]), [true, false, true], "a runaway string counts as false");
+    rx_same(regex_last_error_code(), RegexError.TooComplex, "and the error says TooComplex");
+    var _many = [], _re = regex_compile("[A-Za-z][A-Za-z0-9_]{2,15}");
+    for (var _i = 0; _i < 2000; _i++) array_push(_many, _i mod 5 == 0 ? $"bad name {_i}" : $"Player_{_i}");
+    var _one = regex_test_many(_re, _many, true), _same = array_length(_one) == 2000;
+    for (var _i = 0; _i < 2000 && _same; _i++) if (_one[_i] != regex_test_full(_re, _many[_i])) _same = false;
+    regex_free(_re);
+    rx_ok(_same, "2,000 names in one call, the same as one call each");
 }
 
 function rx_escaping()

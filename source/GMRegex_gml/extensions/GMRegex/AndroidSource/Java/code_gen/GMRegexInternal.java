@@ -144,4 +144,12 @@ public class GMRegexInternal extends RunnerSocial {
     {
         return __EXT_JNI____regex_set_units(units);
     }
+    public String __EXT_NATIVE____regex_results_list(double group)
+    {
+        return __EXT_JNI____regex_results_list(group);
+    }
+    public String __EXT_NATIVE____regex_test_many(double re, String list, double full)
+    {
+        return __EXT_JNI____regex_test_many(re, list, full);
+    }
 }

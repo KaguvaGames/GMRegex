@@ -382,6 +382,23 @@ static jdouble __JNI_WRAPPER____regex_set_units_9E28022F0CF6(JNIEnv* /* env */, 
     return static_cast<jdouble>(__ret);
 }
 
+// __regex_results_list JNI wrapper signature: (D)Ljava/lang/String;
+static jstring __JNI_WRAPPER____regex_results_list_26E28468B2BE(JNIEnv* env, jclass /* GMRegexBridge */, jdouble group)
+{
+    const char* __out = __EXT_NATIVE____regex_results_list(static_cast<double>(group));
+    jstring __j = __out ? env->NewStringUTF(__out) : nullptr;
+    return __j;
+}
+
+// __regex_test_many JNI wrapper signature: (DLjava/lang/String;D)Ljava/lang/String;
+static jstring __JNI_WRAPPER____regex_test_many_B6BBFC7D6689(JNIEnv* env, jclass /* GMRegexBridge */, jdouble re, jstring list, jdouble full)
+{
+    UtfChars __pin_list(env, list);
+    const char* __out = __EXT_NATIVE____regex_test_many(static_cast<double>(re), (char *)__pin_list.c_str(), static_cast<double>(full));
+    jstring __j = __out ? env->NewStringUTF(__out) : nullptr;
+    return __j;
+}
+
 // nativeRegister(Class callbackClass): cache callback + register all JNI wrappers
 extern "C" {
     JNIEXPORT void JNICALL Java_com_gamemaker_ExtensionCore_ExtBridge_GMRegexBridge_nativeRegister(JNIEnv* env, jclass bridgeClass)
@@ -451,6 +468,8 @@ extern "C" {
             { "__EXT_JNI____regex_split", "(DLjava/lang/String;D)D", (void*)__JNI_WRAPPER____regex_split_94D21D15BAD3 },
             { "__EXT_JNI__regex_escape", "(Ljava/lang/String;)Ljava/lang/String;", (void*)__JNI_WRAPPER__regex_escape_858E4650DCE1 },
             { "__EXT_JNI____regex_set_units", "(D)D", (void*)__JNI_WRAPPER____regex_set_units_9E28022F0CF6 },
+            { "__EXT_JNI____regex_results_list", "(D)Ljava/lang/String;", (void*)__JNI_WRAPPER____regex_results_list_26E28468B2BE },
+            { "__EXT_JNI____regex_test_many", "(DLjava/lang/String;D)Ljava/lang/String;", (void*)__JNI_WRAPPER____regex_test_many_B6BBFC7D6689 },
         };
 
         env->RegisterNatives(bridgeClass, methods, sizeof(methods)/sizeof(methods[0]));

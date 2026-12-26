@@ -52,4 +52,6 @@ public final class GMRegexBridge {
     public static native double __EXT_JNI____regex_split(double re, String text, double max);
     public static native String __EXT_JNI__regex_escape(String text);
     public static native double __EXT_JNI____regex_set_units(double units);
+    public static native String __EXT_JNI____regex_results_list(double group);
+    public static native String __EXT_JNI____regex_test_many(double re, String list, double full);
 }

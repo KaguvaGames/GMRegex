@@ -50,7 +50,7 @@ enum RegexFlag : int32
 // General
 // ---------------------------------------------------------------------------------------------------------------------
 
-// "GMRegex 1.0.0"
+// "GMRegex 1.1.0"
 [global, bind = typed_gml]
 function regex_get_version() : string;
 
@@ -208,3 +208,19 @@ function regex_escape(text : string) : string;
 // counts as two, as in browsers. GMRegex_Tools sets it when the game starts
 [global, bind = typed_gml]
 function __regex_set_units(units : real) : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// All results in one call (GMRegex_Tools uses these: regex_match_all, regex_find_all, regex_split, regex_test_many)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The text of one group of every result as one string: a separator (a character from 1 to 31 that is not in the text), then
+// each text after a separator, for string_split. Group -1: the pieces between the results (regex_result_before 0 to count).
+// Group -2: everything: the name of each group ("" for group 0 and groups without a name), then for every result and every
+// group its text, start and length (0 and 0 when it took no part). "" when every such character is in the text
+[global, bind = typed_gml]
+function __regex_results_list(group : real) : string;
+
+// Tests every item of a list: its first character is the separator between the items. full: 1 for whole items (as
+// __regex_test_full), 0 for a match anywhere. "1" or "0" for each item, joined with commas ("1,0,1"), or "" after an error
+[global, bind = typed_gml]
+function __regex_test_many(re : real, list : string, full : real) : string;

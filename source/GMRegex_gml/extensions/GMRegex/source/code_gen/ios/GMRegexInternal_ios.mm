@@ -228,5 +228,13 @@ static void GMInjectSelectorsIntoSubclass(Class subclass, Class base)
 {
     return __EXT_NATIVE____regex_set_units(units);
 }
+- (char*)__EXT_NATIVE____regex_results_list:(double)group
+{
+    return __EXT_NATIVE____regex_results_list(group);
+}
+- (char*)__EXT_NATIVE____regex_test_many:(double)re arg1:(char*)list arg2:(double)full
+{
+    return __EXT_NATIVE____regex_test_many(re, list, full);
+}
 @end
 

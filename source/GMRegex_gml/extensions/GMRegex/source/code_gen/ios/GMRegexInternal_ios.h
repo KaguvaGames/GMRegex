@@ -38,5 +38,7 @@
 - (double)__EXT_NATIVE____regex_split:(double)re arg1:(char*)text arg2:(double)max;
 - (char*)__EXT_NATIVE__regex_escape:(char*)text;
 - (double)__EXT_NATIVE____regex_set_units:(double)units;
+- (char*)__EXT_NATIVE____regex_results_list:(double)group;
+- (char*)__EXT_NATIVE____regex_test_many:(double)re arg1:(char*)list arg2:(double)full;
 @end
 

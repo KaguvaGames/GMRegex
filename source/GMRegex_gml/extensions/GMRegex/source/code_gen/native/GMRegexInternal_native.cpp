@@ -226,3 +226,17 @@ GMEXPORT double __EXT_NATIVE____regex_set_units(double units)
     return 0;
 }
 
+GMEXPORT char* __EXT_NATIVE____regex_results_list(double group)
+{
+    static std::string __result;
+    __result = __regex_results_list(static_cast<double>(group));
+    return (char*)__result.c_str();
+}
+
+GMEXPORT char* __EXT_NATIVE____regex_test_many(double re, char* list, double full)
+{
+    static std::string __result;
+    __result = __regex_test_many(static_cast<double>(re), list, static_cast<double>(full));
+    return (char*)__result.c_str();
+}
+

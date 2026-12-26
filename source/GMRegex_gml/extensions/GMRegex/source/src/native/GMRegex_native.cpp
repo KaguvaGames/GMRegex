@@ -11,7 +11,7 @@
 
 using namespace gmrx;
 
-#define GMREGEX_VERSION "1.0.0"
+#define GMREGEX_VERSION "1.1.0"
 
 namespace
 {
@@ -427,3 +427,163 @@ std::int32_t __regex_split(double re, std::string_view text, double max)
 std::string regex_escape(std::string_view text) { return careful<std::string>(std::string(), [&] { return escape(text); }); }
 
 void __regex_set_units(double units) { gUtf16 = units == 2; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// All results in one call. One call into an extension costs about 40 us on Android (JNI) and more in a browser, so a list
+// of thousands of results read one call at a time is slow there. These give them as one string that string_split cuts: a
+// separator that the text doesn't hold, then each item after a separator. (JSON and json_parse were tried: json_parse took
+// longer than building the same structs in GML)
+// ---------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+// A byte from 1 to 31 that is in none of the texts: the separator of a list. 0 when every one is used
+char freeSeparator(std::string_view a, std::string_view b = std::string_view())
+{
+    bool used[32] = {};
+    for (const unsigned char c : a)
+        if (c < 32)
+            used[c] = true;
+    for (const unsigned char c : b)
+        if (c < 32)
+            used[c] = true;
+    for (int c = 31; c >= 1; c--)
+        if (!used[c])
+            return static_cast<char>(c);
+    return 0;
+}
+
+void addNumber(std::string& out, std::size_t v)
+{
+    char buf[24];
+    int n = 0;
+    do
+    {
+        buf[n++] = static_cast<char>('0' + v % 10);
+        v /= 10;
+    } while (v);
+    while (n)
+        out += buf[--n];
+}
+
+} // namespace
+
+std::string __regex_results_list(double group)
+{
+    return careful<std::string>(std::string(), [&]() -> std::string {
+        const std::size_t groups = static_cast<std::size_t>(gResults.groups);
+        const std::size_t n = groups ? gResults.spans.size() / groups : 0;
+        if (!(group >= -2) || std::floor(group) != group || group >= static_cast<double>(groups))
+            return bad(InvalidArgument, "no group " + std::to_string(static_cast<long long>(group))), "";
+        const char sep = freeSeparator(gResults.text);
+        if (!sep)
+            return good(), ""; // every separator is in the text: GMRegex_Tools reads one call at a time
+        std::string out;
+        out.reserve(gResults.text.size() + n + 1);
+        if (group == -2)
+        {
+            // everything: the name of each group (group 0 too, ""), then for each result and group its text, start and length
+            out.reserve(gResults.text.size() + gResults.spans.size() * 12 + 64);
+            for (std::size_t g = 0; g < groups; g++)
+            {
+                out += sep;
+                if (g < gResults.names.size())
+                    out += gResults.names[g];
+            }
+            for (const Span& s : gResults.spans)
+            {
+                out += sep;
+                if (!s.set())
+                {
+                    out += sep;
+                    out += '0';
+                    out += sep;
+                    out += '0';
+                    continue;
+                }
+                out.append(gResults.text, s.start, s.end - s.start);
+                const std::size_t a = gPos.charOf(s.start);
+                out += sep;
+                addNumber(out, a + 1);
+                out += sep;
+                addNumber(out, gPos.charOf(s.end) - a);
+            }
+        }
+        else if (group == -1)
+        {
+            // the pieces between the results: before(0) ... before(n)
+            std::size_t from = 0;
+            for (std::size_t i = 0; i <= n; i++)
+            {
+                const std::size_t to = i < n ? gResults.spans[i * groups].start : gResults.text.size();
+                out += sep;
+                if (to > from)
+                    out.append(gResults.text, from, to - from);
+                if (i < n)
+                    from = gResults.spans[i * groups].end;
+            }
+        }
+        else
+        {
+            const auto g = static_cast<std::size_t>(group);
+            for (std::size_t i = 0; i < n; i++)
+            {
+                const Span& s = gResults.spans[i * groups + g];
+                out += sep;
+                if (s.set())
+                    out.append(gResults.text, s.start, s.end - s.start);
+            }
+        }
+        good();
+        return out;
+    });
+}
+
+std::string __regex_test_many(double re, std::string_view list, double full)
+{
+    return careful<std::string>(std::string(), [&]() -> std::string {
+        const Pattern* p = patternOf(re);
+        if (!p)
+            return "";
+        if (list.empty())
+            return bad(InvalidArgument, "the list must start with its separator"), "";
+        const char sep = list[0];
+        list.remove_prefix(1);
+        const bool whole = full != 0;
+        std::string out;
+        out.reserve(list.size() / 4 + 8);
+        Fail last;
+        std::vector<Span> spans;
+        std::size_t at = 0;
+        for (bool firstItem = true;; firstItem = false)
+        {
+            std::size_t end = list.find(sep, at);
+            if (end == std::string_view::npos)
+                end = list.size();
+            const std::string_view item = list.substr(at, end - at);
+            Fail f;
+            long n;
+            if (whole)
+                n = matchWhole(*p, item, gLimits, f);
+            else
+            {
+                spans.clear();
+                n = find(*p, item, 0, 1, gLimits, spans, f);
+            }
+            if (n < 0)
+                last = f;
+            if (!firstItem)
+                out += ',';
+            out += n > 0 ? '1' : '0';
+            if (end >= list.size())
+                break;
+            at = end + 1;
+        }
+        if (last.code != Ok)
+            bad(last); // the item that failed (a limit) counts as false
+        else
+            good();
+        return out;
+    });
+}

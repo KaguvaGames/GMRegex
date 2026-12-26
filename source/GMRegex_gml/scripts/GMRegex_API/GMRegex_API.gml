@@ -152,6 +152,12 @@ enum RegexFlag
 // Skipping function __regex_set_units (no wrapper is required)
 
 
+// Skipping function __regex_results_list (no wrapper is required)
+
+
+// Skipping function __regex_test_many (no wrapper is required)
+
+
 /// @ignore
 function __GMRegex_get_decoders()
 {
