@@ -46,4 +46,4 @@ PCRE2 independently.
 
 2. Only in the demo project, not in the extension: the fonts Noto Sans and Noto Sans Mono,
 https://fonts.google.com/noto, Copyright 2022 The Noto Project Authors, under the SIL Open Font License 1.1
-(https://openfontlicense.org). The demo's font resources are pictures of their letters.
+(https://openfontlicense.org, text in tools/assets/OFL.txt of the repository). The demo's font resources are pictures of their letters.
