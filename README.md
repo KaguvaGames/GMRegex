@@ -187,11 +187,11 @@ has a "Back to menu" button.
 
 ## Support
 
-GMRegex is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMRegex is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
-[LICENSE](LICENSE): free, also in games that you sell, with the credit line "Uses GMRegex by Kaguva Games". PCRE2 is used
+[LICENSE](LICENSE): free, also in games that you sell, with the credit line "Uses GMRegex by Kaguva". PCRE2 is used
 under its BSD licence: [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt). Its authors have nothing to do with GMRegex and
 don't recommend it.

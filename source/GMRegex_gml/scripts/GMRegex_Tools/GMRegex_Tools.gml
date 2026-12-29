@@ -8,7 +8,7 @@
 // regex_find_all, regex_split and regex_test_many [], regex_replace the text unchanged, and
 // regex_last_error_code() / regex_last_error() say what went wrong.
 //
-// Uses GMRegex by Kaguva Games (credit line: see LICENSE), with PCRE2 by Philip Hazel and the PCRE2 project.
+// Uses GMRegex by Kaguva (credit line: see LICENSE), with PCRE2 by Philip Hazel and the PCRE2 project.
 
 // ------------------------------------------------------------------------------------------------------------------- inside
 
