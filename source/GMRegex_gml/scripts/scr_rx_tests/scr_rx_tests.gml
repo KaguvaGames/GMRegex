@@ -580,7 +580,7 @@ function rx_random()
     }
     rx_same(_rounds, 261, "random rounds (the others are patterns that don't compile, the same everywhere)");
     // fixed texts too
-    rx_sum("fixed", rx_all("(?<w>\\w+)|(\\d)", "Uses GMRegex by Kaguva Games, 2026") + rx_all("(?i)[aeiouáé]", "Ábaco éxito ÚLTIMO") + regex_replace("(\\w)(\\w*)", "the quick brown fox", "$2$1ay"));
+    rx_sum("fixed", rx_all("(?<w>\\w+)|(\\d)", "Uses GMRegex by Kaguva, 2026") + rx_all("(?i)[aeiouáé]", "Ábaco éxito ÚLTIMO") + regex_replace("(\\w)(\\w*)", "the quick brown fox", "$2$1ay"));
 }
 
 /// Park and Miller's generator: exact in doubles, so the same numbers on every platform
@@ -594,7 +594,7 @@ function rx_known()
 {
     // the checksums of the first Windows run; every platform must give the same
     return [["random 0", "bd019e0f94f1c9ca3adedb79fd81d469"], ["random 1", "540200534d840d1548e3d651c69c2f0d"], ["random 2", "74bd5bf2d8ce6234220002bc256f3eb7"],
-        ["random 3", "d65bd55ad815848b5541f043930df235"], ["fixed", "789a53d8027ddc5312787fbfdc1c03dc"]];
+        ["random 3", "d65bd55ad815848b5541f043930df235"], ["fixed", "e893bcee72e173a566f8b3bae5dfb922"]];
 }
 
 function rx_checksums()
